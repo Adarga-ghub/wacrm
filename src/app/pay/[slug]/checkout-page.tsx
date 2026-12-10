@@ -1105,12 +1105,12 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
             detail input above and BEFORE the payment buttons below, so
             the offer is seen right at the moment of paying. */}
         {orderBumps.length > 0 && (
-          // `pt-4` on top of CardContent's own 16px row gap = 32px between
+          // `pt-10` on top of CardContent's own 16px row gap = 56px between
           // the last buyer field and the heading, so the offers read as a
           // separate section instead of a third input of the form. Padding,
-          // not `mt-4`: a top margin collapses into that 16px gap (adjacent
-          // sibling margins don't add up), which left it at 16px.
-          <div className="space-y-3 pt-4">
+          // not `mt-*`: a top margin collapses into that 16px gap (adjacent
+          // sibling margins don't add up).
+          <div className="space-y-3 pt-10">
             <p className="text-center text-[17px] font-extrabold leading-snug text-red-700">
               {form.bump_heading || t.bumpsHeadingDefault}
             </p>
@@ -1126,11 +1126,17 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
               />
             ))}
             {totalAmount != null && (
-              <div className="flex items-baseline justify-between border-t border-border pt-3">
-                <span className="text-sm font-medium text-muted-foreground">{t.totalLabel}</span>
-                <span className="text-lg font-bold text-foreground" aria-live="polite">
-                  {formatPaymentAmount(totalAmount, form.currency)}
-                </span>
+              // Wrapper `pt-7` + the list's 12px gap = 40px between the last
+              // bump box and the "Total a pagar" line, so the boxes and the
+              // total don't crowd each other. Padding on a wrapper because
+              // `space-y-3` owns the children's top margin.
+              <div className="pt-7">
+                <div className="flex items-baseline justify-between border-t border-border pt-3">
+                  <span className="text-sm font-medium text-muted-foreground">{t.totalLabel}</span>
+                  <span className="text-lg font-bold text-foreground" aria-live="polite">
+                    {formatPaymentAmount(totalAmount, form.currency)}
+                  </span>
+                </div>
               </div>
             )}
           </div>
