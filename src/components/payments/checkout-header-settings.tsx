@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useState } from "react"
+
 import type { PaymentFormDesign, PaymentPageUrgency } from "@/types"
 import { usePaymentsT } from "@/hooks/use-payments-locale"
 import { CHECKOUT_TEXT_LIMITS, URGENCY_MAX_HOURS, urgencyDurationSeconds } from "@/lib/payments/checkout-limits"
@@ -38,6 +40,22 @@ export function CheckoutHeaderSettings({
 }) {
   const t = usePaymentsT("skins")
   const urgency = design.urgency ?? {}
+  // Payment-received automations for the gift picker (same list and
+  // filter as the form's "Automatización" tab).
+  const [giftAutomations, setGiftAutomations] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/automations")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { automations?: { id: string; name: string; trigger_type: string }[] } | null) => {
+        if (cancelled) return
+        setGiftAutomations((d?.automations ?? []).filter((a) => a.trigger_type === "payment_received"))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const setUrgency = (patch: Partial<PaymentPageUrgency>) =>
     onChange({ ...design, urgency: { ...urgency, ...patch } })
   const text = urgency.text ?? ""
@@ -116,6 +134,26 @@ export function CheckoutHeaderSettings({
               >
                 {urgencyDurationSeconds(urgency) > 0 ? t("urgencyDurationHint") : t("urgencyNeedsDuration")}
               </p>
+            </div>
+
+            <div className="grid gap-1.5">
+              <Label className="text-muted-foreground">{t("urgencyGiftLabel")}</Label>
+              <select
+                value={urgency.gift_automation_id ?? ""}
+                onChange={(e) => setUrgency({ gift_automation_id: e.target.value || undefined })}
+                className="h-9 w-full rounded-lg border border-border bg-muted px-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              >
+                <option value="">{t("urgencyGiftNone")}</option>
+                {urgency.gift_automation_id && !giftAutomations.some((a) => a.id === urgency.gift_automation_id) && (
+                  <option value={urgency.gift_automation_id}>{urgency.gift_automation_id}</option>
+                )}
+                {giftAutomations.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">{t("urgencyGiftHint")}</p>
             </div>
           </>
         )}

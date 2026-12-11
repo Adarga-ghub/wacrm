@@ -10,6 +10,7 @@ import {
   loadFunnelParent,
   loadFunnelStep,
 } from '@/lib/payments/funnel'
+import { URGENCY_GIFT_FIELD } from '@/lib/payments/urgency-gift'
 import type { PaymentFunnelStepKind } from '@/types'
 
 /**
@@ -76,9 +77,16 @@ export async function POST(
   }
 
   // `_product_name` labels the ORIGINAL purchase's product_list pick —
-  // carrying it over would mislabel this one on receipts.
-  const { _product_name: _ignored, ...fieldValues } = parent.form_field_values ?? {}
+  // carrying it over would mislabel this one on receipts. The urgency
+  // gift belongs to the original purchase too — carrying it over would
+  // deliver the gift a second time.
+  const {
+    _product_name: _ignored,
+    [URGENCY_GIFT_FIELD]: _ignoredGift,
+    ...fieldValues
+  } = parent.form_field_values ?? {}
   void _ignored
+  void _ignoredGift
 
   const { error: insertErr } = await db.from('payment_transactions').insert({
     account_id: parent.account_id,

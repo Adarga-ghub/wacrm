@@ -974,6 +974,12 @@ export interface PaymentPageUrgency {
   hours?: number;
   minutes?: number;
   seconds?: number;
+  /**
+   * `payment_received` automation sent ON TOP of the offer's own one
+   * when the buyer pays before the countdown runs out (the gift).
+   * Empty = no gift. See `src/lib/payments/urgency-gift.ts`.
+   */
+  gift_automation_id?: string;
 }
 
 export interface PaymentForm {

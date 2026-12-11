@@ -126,6 +126,9 @@ export interface PaymentsSkinsStrings {
   secondsLabel: string
   urgencyDurationHint: string
   urgencyNeedsDuration: string
+  urgencyGiftLabel: string
+  urgencyGiftNone: string
+  urgencyGiftHint: string
   maxChars: string
   headerTitle: string
   imageUploadFailed: string
@@ -672,8 +675,11 @@ export const paymentsAdminStrings: Record<AdminLocale, PaymentsAdminNamespaces> 
       hoursLabel: "Hours",
       minutesLabel: "Minutes",
       secondsLabel: "Seconds",
-      urgencyDurationHint: "Starts at this length the first time the buyer opens the checkout and keeps running across reloads. It stops at 00:00:00.",
+      urgencyDurationHint: "Starts at this length the first time the buyer opens this offer and keeps running across reloads, browsers and devices. At 00:00:00 the text and countdown disappear.",
       urgencyNeedsDuration: "Set a length above 0 for the text and countdown to show.",
+      urgencyGiftLabel: "Gift delivery",
+      urgencyGiftNone: "No gift",
+      urgencyGiftHint: "Payment-received automation sent on top of the offer's own delivery when the buyer presses Pay before the countdown reaches 0.",
       maxChars: "Max. {max} characters",
       headerTitle: "Checkout header",
       backgroundTitle: 'Background',
@@ -1218,8 +1224,11 @@ export const paymentsAdminStrings: Record<AdminLocale, PaymentsAdminNamespaces> 
       hoursLabel: "Horas",
       minutesLabel: "Minutos",
       secondsLabel: "Segundos",
-      urgencyDurationHint: "Empieza en esta duración la primera vez que el comprador abre el checkout y sigue corriendo aunque recargue la página. Al llegar a 0 se queda en 00:00:00.",
+      urgencyDurationHint: "Empieza en esta duración la primera vez que el comprador abre esta oferta y sigue corriendo aunque recargue la página o cambie de navegador o de teléfono. Al llegar a 00:00:00 el texto y el contador desaparecen.",
       urgencyNeedsDuration: "Pon una duración mayor que 0 para que el texto y el contador se muestren.",
+      urgencyGiftLabel: "Entrega del regalo",
+      urgencyGiftNone: "Sin regalo",
+      urgencyGiftHint: "Automatización de pago recibido que se envía, además de la entrega de la oferta, cuando el comprador pulsa Pagar antes de que el contador llegue a 0.",
       maxChars: "Máx. {max} caracteres",
       headerTitle: "Encabezado del checkout",
       backgroundTitle: 'Fondo',

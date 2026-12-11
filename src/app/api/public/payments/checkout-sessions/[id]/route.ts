@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { isUuid } from '@/lib/payments/checkout-tracking'
+import { remainingForSession } from '@/lib/payments/urgency-gift'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null
@@ -12,6 +13,31 @@ function supabaseAdmin() {
     )
   }
   return _adminClient
+}
+
+/**
+ * GET /api/public/payments/checkout-sessions/[id]
+ *
+ * Seconds left on the offer's urgency countdown for the buyer behind
+ * this session, counted from their FIRST visit to the offer (any
+ * device) — see `src/lib/payments/urgency-gift.ts`. `remaining_seconds`
+ * is null when the offer has no countdown.
+ */
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: 'Invalid session' }, { status: 400 })
+  }
+  try {
+    const remaining = await remainingForSession(supabaseAdmin(), id)
+    return NextResponse.json({ remaining_seconds: remaining })
+  } catch (err) {
+    console.error('[public/payments/checkout-sessions GET] failed:', err)
+    return NextResponse.json({ remaining_seconds: null })
+  }
 }
 
 /**

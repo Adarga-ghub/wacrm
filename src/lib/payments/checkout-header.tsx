@@ -33,7 +33,11 @@ export function showsUrgency(design?: PaymentFormDesign): boolean {
  * restarting, which would make the timer meaningless. Stops at 0.
  * `storageKey` null = don't persist (the skin preview page).
  */
-function useCountdown(durationSeconds: number, storageKey: string | null): number {
+function useCountdown(
+  durationSeconds: number,
+  storageKey: string | null,
+  serverRemainingSeconds: number | null | undefined,
+): number {
   const [remaining, setRemaining] = useState(durationSeconds)
 
   useEffect(() => {
@@ -43,31 +47,38 @@ function useCountdown(durationSeconds: number, storageKey: string | null): numbe
       try {
         const stored = Number(localStorage.getItem(key))
         if (stored > 0) deadline = stored
-        else localStorage.setItem(key, String(deadline))
       } catch {
         // Storage blocked — the countdown just restarts on reload.
       }
+    }
+    // The server knows the buyer's FIRST visit to this offer on any
+    // device (see `src/lib/payments/urgency-gift.ts`) — whichever
+    // deadline comes first wins, so a new browser never restarts it.
+    if (typeof serverRemainingSeconds === "number") {
+      deadline = Math.min(deadline, Date.now() + serverRemainingSeconds * 1000)
+    }
+    if (key) {
+      try {
+        localStorage.setItem(key, String(deadline))
+      } catch {}
     }
     const tick = () => setRemaining(Math.max(0, Math.round((deadline - Date.now()) / 1000)))
     tick()
     const id = window.setInterval(tick, 1000)
     return () => window.clearInterval(id)
-  }, [durationSeconds, storageKey])
+  }, [durationSeconds, storageKey, serverRemainingSeconds])
 
   return remaining
 }
 
 function UrgencyTimer({
-  durationSeconds,
-  storageKey,
+  remaining,
   locale,
 }: {
-  durationSeconds: number
-  storageKey: string | null
+  remaining: number
   locale: PayLocale
 }) {
   const t = payPageStrings[locale]
-  const remaining = useCountdown(durationSeconds, storageKey)
   const parts = [
     { value: Math.floor(remaining / 3600), label: t.timerHours },
     { value: Math.floor((remaining % 3600) / 60), label: t.timerMinutes },
@@ -135,17 +146,29 @@ export function CheckoutTopBar({
   design,
   locale,
   timerStorageKey,
+  serverRemainingSeconds,
   right,
 }: {
   design?: PaymentFormDesign
   locale: PayLocale
-  /** Per-offer key for the countdown's deadline — null = don't persist. */
+  /** Per-offer key for the countdown's deadline — null = don't persist (preview: never hides). */
   timerStorageKey: string | null
+  /** Seconds left according to the server (buyer's first visit on any device); undefined/null = unknown. */
+  serverRemainingSeconds?: number | null
   right: ReactNode
 }) {
   const t = payPageStrings[locale]
   const logo = showsLogo(design)
-  const urgency = showsUrgency(design)
+  const durationSeconds = showsUrgency(design) ? urgencyDurationSeconds(design!.urgency) : 0
+  const remaining = useCountdown(durationSeconds, timerStorageKey, serverRemainingSeconds)
+  // On the live checkout the block waits for the server's answer
+  // (`undefined` = still asking), so a returning buyer never sees it
+  // jump from the full length down to their real time left. The whole
+  // urgency block (text + timer) then goes away at 0 — the gift offer
+  // is over. The preview (no storage key) always shows it.
+  const live = timerStorageKey !== null
+  const ready = !live || serverRemainingSeconds !== undefined
+  const urgency = durationSeconds > 0 && ready && (remaining > 0 || !live)
 
   if (!logo && !urgency) {
     return (
@@ -170,11 +193,7 @@ export function CheckoutTopBar({
               <span className="truncate">{design!.urgency!.text?.trim() || t.urgencyDefaultText}</span>
               <Gift aria-hidden className="size-4 shrink-0 text-amber-500" strokeWidth={2.4} />
             </p>
-            <UrgencyTimer
-              durationSeconds={urgencyDurationSeconds(design!.urgency)}
-              storageKey={timerStorageKey}
-              locale={locale}
-            />
+            <UrgencyTimer remaining={remaining} locale={locale} />
           </div>
         )}
       </div>

@@ -126,6 +126,25 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
   const sessionStartedRef = useRef(false)
   const initiatedRef = useRef(false)
   const initiatePendingRef = useRef(false)
+  // Urgency countdown: seconds left counted from the buyer's FIRST
+  // visit to this offer on any device (server-side, see
+  // `src/lib/payments/urgency-gift.ts`). `undefined` = still asking
+  // (the timer waits), `null` = unknown (falls back to this browser).
+  const [timerRemaining, setTimerRemaining] = useState<number | null | undefined>(undefined)
+  const loadTimer = (sessionId: string) => {
+    fetch(`/api/public/payments/checkout-sessions/${sessionId}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const value = data?.remaining_seconds
+        setTimerRemaining(typeof value === "number" ? value : null)
+      })
+      .catch(() => setTimerRemaining(null))
+  }
+  useEffect(() => {
+    // Never leave the timer waiting on a slow or blocked request.
+    const id = window.setTimeout(() => setTimerRemaining((v) => (v === undefined ? null : v)), 4000)
+    return () => window.clearTimeout(id)
+  }, [])
   const sendInitiate = (sessionId: string) => {
     fetch(`/api/public/payments/checkout-sessions/${sessionId}`, {
       method: "PATCH",
@@ -146,6 +165,7 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
     } catch {}
     if (stored) {
       sessionIdRef.current = stored
+      loadTimer(stored)
       return
     }
     fetch("/api/public/payments/checkout-sessions", {
@@ -160,8 +180,12 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data?.session_id) return
+        if (!data?.session_id) {
+          setTimerRemaining(null)
+          return
+        }
         sessionIdRef.current = data.session_id
+        loadTimer(data.session_id)
         try {
           sessionStorage.setItem(storageKey, data.session_id)
         } catch {}
@@ -919,6 +943,7 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
           design={form.design}
           locale={locale}
           timerStorageKey={slug}
+          serverRemainingSeconds={timerRemaining}
           right={<CountryPicker country={country} locale={locale} onChange={handleCountryChange} />}
         />
 

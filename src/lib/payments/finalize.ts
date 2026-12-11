@@ -3,6 +3,7 @@ import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { sendEmail } from '@/lib/email/resend-client'
 import { customerReceiptEmailHtml, merchantNotificationEmailHtml } from './emails'
 import { generateReceiptPdf } from './receipt-pdf'
+import { URGENCY_GIFT_FIELD } from './urgency-gift'
 import type { PaymentTransactionLineItem } from '@/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -159,12 +160,12 @@ export async function finalizePaymentTransaction(
   // that offer had been bought on its own — same `send_automation` gate
   // as the main offer above. An automation shared with the main offer
   // (or another line) only runs once.
+  const dispatched = new Set<string>(form?.automation_id ? [form.automation_id] : [])
   if (txn.send_automation && contactId && extraLines.length > 0) {
     const { data: bumpForms } = await db
       .from('payment_forms')
       .select('id, automation_id')
       .in('id', extraLines.map((l) => l.form_id))
-    const dispatched = new Set<string>(form?.automation_id ? [form.automation_id] : [])
     for (const bumpForm of bumpForms ?? []) {
       if (!bumpForm.automation_id || dispatched.has(bumpForm.automation_id)) continue
       dispatched.add(bumpForm.automation_id)
@@ -189,6 +190,34 @@ export async function finalizePaymentTransaction(
         // One bump's delivery failing must not block the receipt below.
         console.error('[payments/finalize] order bump automation failed:', err)
       }
+    }
+  }
+
+  // Urgency gift: the buyer pressed "Pagar" before their countdown ran
+  // out (decided and stashed server-side at order creation — see
+  // `src/lib/payments/urgency-gift.ts`). Same gates as the offer's own
+  // delivery; never twice if it's already one of the automations above.
+  const giftAutomationId = fieldValues[URGENCY_GIFT_FIELD]
+  if (txn.send_automation && contactId && giftAutomationId && !dispatched.has(giftAutomationId)) {
+    dispatched.add(giftAutomationId)
+    try {
+      await runAutomationsForTrigger({
+        accountId: args.accountId,
+        triggerType: 'payment_received',
+        contactId,
+        automationId: giftAutomationId,
+        context: {
+          vars: {
+            amount: '0',
+            currency: txn.currency,
+            order_id: txn.paypal_order_id,
+            payer_name: buyerName,
+            payer_email: buyerEmail ?? '',
+          },
+        },
+      })
+    } catch (err) {
+      console.error('[payments/finalize] urgency gift automation failed:', err)
     }
   }
 

@@ -8,6 +8,7 @@ import { createCheckoutConfiguration, WHOP_ORDER_METADATA_KEY } from '@/lib/paym
 import { resolveBaseUrl } from '@/lib/payments/site-url'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { isUuid } from '@/lib/payments/checkout-tracking'
+import { URGENCY_GIFT_FIELD, resolveEarnedUrgencyGift } from '@/lib/payments/urgency-gift'
 import { fromCents, loadOrderBumps, toCents, type ResolvedOrderBump } from '@/lib/payments/order-bumps'
 import type { PaymentFormField, PaymentTransactionLineItem } from '@/types'
 
@@ -245,6 +246,27 @@ export async function POST(request: Request) {
     })),
   ]
 
+  // Urgency gift — earned when "Pagar" is pressed before the buyer's
+  // countdown ran out. Decided now (not at capture) so a slow gateway
+  // confirmation never costs the gift. Best-effort: a failed lookup
+  // only means no gift, never a failed payment.
+  const earnedGift = await resolveEarnedUrgencyGift(db, form, {
+    checkoutSessionId: body.checkout_session_id,
+    phone: rawPhone,
+  }).catch((err: unknown) => {
+    console.error('[public/payments/orders POST] urgency gift check failed:', err)
+    return null
+  })
+  // The gift marker is server-set only — a value smuggled in through the
+  // public body is dropped, so nobody can pick an automation to run.
+  const { [URGENCY_GIFT_FIELD]: _ignoredGift, ...buyerFieldValues } = body.field_values
+  void _ignoredGift
+  const fieldValues: Record<string, string> = {
+    ...buyerFieldValues,
+    ...(productName ? { _product_name: productName } : {}),
+    ...(earnedGift ? { [URGENCY_GIFT_FIELD]: earnedGift } : {}),
+  }
+
   const { data: txnRow, error: insertErr } = await db.from('payment_transactions').insert({
     account_id: form.account_id,
     form_id: form.id,
@@ -258,9 +280,7 @@ export async function POST(request: Request) {
     line_items: lineItems,
     currency: form.currency,
     whatsapp_phone: rawPhone,
-    form_field_values: productName
-      ? { ...body.field_values, _product_name: productName }
-      : body.field_values,
+    form_field_values: fieldValues,
     send_automation: link ? link.send_automation : form.send_automation_default,
   }).select('id').single()
   if (insertErr) {
