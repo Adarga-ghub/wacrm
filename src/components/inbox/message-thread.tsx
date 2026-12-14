@@ -1295,7 +1295,9 @@ export function MessageThread({
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
             {displayName.charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0">
+          {/* Celular: nombre, teléfono y "Activo hace…" con ancho limitado (se
+              cortan con …) para dejar el espacio a la franja de íconos. */}
+          <div className="min-w-0 max-w-[96px] sm:max-w-[200px] lg:max-w-none">
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
             {contact.phone ? (
               <p className="truncate text-xs text-muted-foreground">{contact.phone}</p>
