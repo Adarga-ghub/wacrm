@@ -89,6 +89,7 @@ import { PhoneCountryBadge } from "./phone-country-badge";
 import { buildReplyPreview } from "./reply-quote";
 import { renderTemplateBody } from "@/lib/whatsapp/template-body";
 import { ChargeFromConversationDialog } from "@/components/payments/charge-from-conversation-dialog";
+import { DiscountSendMenu } from "./discount-send-menu";
 import { toast } from "sonner";
 
 interface ReplyDraft {
@@ -781,8 +782,8 @@ export function MessageThread({
   }, [messages]);
 
   const handleSend = useCallback(
-    async (text: string, replyToId?: string, editsId?: string) => {
-      if (!conversation) return;
+    async (text: string, replyToId?: string, editsId?: string): Promise<boolean> => {
+      if (!conversation) return false;
 
       const tempId = `temp-${Date.now()}`;
 
@@ -823,18 +824,20 @@ export function MessageThread({
           toast.error(`Failed to send: ${reason}`);
           // Mark the optimistic bubble as failed so the user sees what happened
           onUpdateMessage(tempId, { status: "failed" });
-          return;
+          return false;
         }
 
         // Success — the realtime INSERT event will replace the temp bubble
         // with the real DB row. If realtime hasn't arrived yet, at least
         // flip status to 'sent' so the UI stops showing "sending".
         onUpdateMessage(tempId, { status: "sent" });
+        return true;
       } catch (err) {
         console.error("Failed to send message:", err);
         const reason = err instanceof Error ? err.message : "network error";
         toast.error(`Failed to send: ${reason}`);
         onUpdateMessage(tempId, { status: "failed" });
+        return false;
       }
     },
     [conversation, onNewMessage, onUpdateMessage]
@@ -1391,6 +1394,10 @@ export function MessageThread({
               right here, in the same conversation the agent is
               already in. Needs a resolved contact to attach the link
               to, same gate the tag picker below uses. */}
+          {/* Descuentos del país del contacto (sección Notas): abre la
+              tarjeta elegida con botones "Enviar" a este chat. */}
+          <DiscountSendMenu phone={contact.phone} onSendText={(text) => handleSend(text)} />
+
           {contactId && (
             <ChargeFromConversationDialog
               contactId={contactId}
