@@ -1131,9 +1131,11 @@ function DocumentRow({
       {/* Always visible — before AND after a file is attached — so the
           limit is never something the user only sees once, right before
           picking a file that turns out to be too big. */}
-      <p className="mb-2 text-[11px] text-muted-foreground">
-        {t("config.documentSizeLimit", { limit: limitMb })}
-      </p>
+      {Number.isFinite(limitBytes) && (
+        <p className="mb-2 text-[11px] text-muted-foreground">
+          {t("config.documentSizeLimit", { limit: limitMb })}
+        </p>
+      )}
 
       {sizeError && (
         <div className="mb-2 flex items-start gap-1.5 rounded-md border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-[11px] text-red-400">

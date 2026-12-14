@@ -54,7 +54,7 @@ describe("MEDIA_MAX_BYTES_BY_KIND", () => {
     expect(MEDIA_MAX_BYTES_BY_KIND.audio).toBe(16 * 1024 * 1024);
   });
 
-  it("caps documents at Meta's 100 MB limit", () => {
-    expect(MEDIA_MAX_BYTES_BY_KIND.document).toBe(100 * 1024 * 1024);
+  it("leaves documents uncapped", () => {
+    expect(MEDIA_MAX_BYTES_BY_KIND.document).toBe(Number.POSITIVE_INFINITY);
   });
 });
