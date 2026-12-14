@@ -845,6 +845,11 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
         ? t.fromAmount(formatPaymentAmount(form.min_amount ?? 0, form.currency))
         : t.chooseProduct
 
+  // Precio regular tachado al lado del precio (ya validado en el
+  // servidor: solo precio fijo y mayor que el de la oferta).
+  const compareAtLine =
+    form.compare_at_amount != null ? formatPaymentAmount(form.compare_at_amount, form.currency) : null
+
   // Live total = main offer + ticked order bumps, summed in cents (see
   // `toCents` in src/lib/payments/order-bumps.ts). Display only — the
   // order route recomputes the real charge from the bump ids. Null
@@ -999,6 +1004,11 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
                 className="mt-1 text-lg font-bold text-[#0d0d0d]"
                 style={fonts.details}
               >
+                {compareAtLine && (
+                  <span className="mr-2 text-sm font-normal text-slate-400 line-through">
+                    {compareAtLine}
+                  </span>
+                )}
                 {priceLine}
               </p>
               {form.checkout_description && (
@@ -1017,7 +1027,10 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
               <CreditCard className="size-5 text-primary" style={accent ? { color: accent } : undefined} />
               {form.checkout_title ?? form.name}
             </CardTitle>
-            <CardDescription>{priceLine}</CardDescription>
+            <CardDescription>
+              {compareAtLine && <span className="mr-2 line-through">{compareAtLine}</span>}
+              {priceLine}
+            </CardDescription>
             {form.checkout_description && (
               <p className="mt-1 text-xs text-muted-foreground">{form.checkout_description}</p>
             )}

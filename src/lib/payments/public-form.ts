@@ -83,5 +83,20 @@ export async function loadPublicPaymentForm(slug: string): Promise<PublicPayment
       box_font_sizes: b.boxFontSizes,
     })),
     bump_heading: data.bump_heading?.trim() || null,
+    compare_at_amount: publicCompareAt(data),
   }
+}
+
+/**
+ * Precio regular tachado del producto principal: sale del `design` propio
+ * del formulario (aunque tenga apariencia/skin) y solo se muestra con
+ * precio fijo y cuando es mayor que el precio de la oferta.
+ */
+function publicCompareAt(data: { amount_type: string; amount: number | null; design: unknown }): number | null {
+  const raw = (data.design as { compare_at_amount?: unknown } | null)?.compare_at_amount
+  if (raw == null || raw === '') return null
+  const value = typeof raw === 'number' ? raw : Number(raw)
+  if (data.amount_type !== 'fixed' || data.amount == null) return null
+  if (!Number.isFinite(value) || value <= data.amount) return null
+  return value
 }

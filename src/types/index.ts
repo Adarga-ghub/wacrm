@@ -931,6 +931,13 @@ export interface PaymentFormDesign {
   font_style?: 'paypal' | 'whop';
   /** "¡Adquiere tu regalo!" line + countdown timer under it — always shown/hidden together. */
   urgency?: PaymentPageUrgency;
+  /**
+   * Precio regular ("antes") del producto principal, mostrado tachado junto
+   * al precio en el checkout. Vive en el `design` PROPIO del formulario (no en
+   * el de la apariencia/skin) para no necesitar una columna nueva; solo se
+   * muestra con precio fijo y si es mayor que `amount`.
+   */
+  compare_at_amount?: number;
   /** "Fondo" block — page-wide background, Hotmart-style (see the Payment Skins builder). */
   background?: PaymentPageBackground;
   /** "Parte superior" block — the page's decorative hero banner. */
@@ -1098,6 +1105,8 @@ export interface PublicPaymentForm {
   order_bumps: PublicOrderBump[];
   /** Headline above the order bumps (migration 064) — null = localized default. */
   bump_heading: string | null;
+  /** Precio regular tachado del producto principal (ver `PaymentFormDesign.compare_at_amount`). Null = no se muestra. */
+  compare_at_amount: number | null;
 }
 
 /** An Order Bump as configured in the admin (migration 061) — `form_id` is the main offer, `bump_form_id` the offer it adds. */

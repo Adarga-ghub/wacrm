@@ -106,6 +106,7 @@ export default function ProductDetailPage() {
   const [editPriceCurrency, setEditPriceCurrency] = useState("USD")
   const [editPriceCheckoutDescription, setEditPriceCheckoutDescription] = useState("")
   const [editPriceCheckoutTitle, setEditPriceCheckoutTitle] = useState("")
+  const [editPriceCompareAt, setEditPriceCompareAt] = useState("")
   // The offer whose "Order bumps" dialog is open (migration 061).
   const [bumpsOffer, setBumpsOffer] = useState<PaymentForm | null>(null)
   // The offer whose "Upsell y Downsell" dialog is open (migration 063).
@@ -219,6 +220,9 @@ export default function ProductDetailPage() {
     setEditPriceCurrency(price.currency)
     setEditPriceCheckoutDescription(price.checkout_description ?? "")
     setEditPriceCheckoutTitle(price.checkout_title ?? "")
+    setEditPriceCompareAt(
+      price.design?.compare_at_amount != null ? String(price.design.compare_at_amount) : "",
+    )
   }
 
   async function handleSavePrice() {
@@ -233,6 +237,14 @@ export default function ProductDetailPage() {
         currency: editPriceCurrency,
         checkout_description: editPriceCheckoutDescription.trim() || null,
         checkout_title: editPriceCheckoutTitle.trim() || null,
+        // El precio regular tachado vive en el `design` propio del
+        // formulario; se conserva el resto del design tal cual.
+        design: (() => {
+          const { compare_at_amount: _old, ...rest } = editingPrice.design ?? {}
+          void _old
+          const n = Number(editPriceCompareAt)
+          return editPriceCompareAt.trim() && n > 0 ? { ...rest, compare_at_amount: n } : rest
+        })(),
       }),
     })
     const data = await res.json()
@@ -629,6 +641,21 @@ export default function ProductDetailPage() {
                   warningText={t("detail.currencyWarning")}
                 />
               </div>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-muted-foreground">Precio regular (tachado)</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={editPriceCompareAt}
+                onChange={(e) => setEditPriceCompareAt(e.target.value)}
+                placeholder="Opcional"
+              />
+              <p className="text-xs text-muted-foreground">
+                Se muestra tachado al lado del precio en la página de pago. Debe ser mayor que el
+                precio. Vacío = no se muestra.
+              </p>
             </div>
             <div className="grid gap-2">
               <Label className="text-muted-foreground">{t("detail.checkoutDescriptionLabel")}</Label>
