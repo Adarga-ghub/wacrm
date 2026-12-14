@@ -56,6 +56,19 @@ export const DISCOUNT_NOTES: DiscountNote[] = [
       "Adquiere el libro de actividades bíblicas con un 40% de descuento haciendo clic aquí abajo 👇",
     link: "https://pagos.adarga.sbs/pay/actividades-biblicas-co-40",
   },
+  {
+    // República Dominicana: un solo descuento (33% → 399 DOP; 599 regular).
+    id: "rd-33",
+    country: "República Dominicana",
+    iso: "DO",
+    percent: 33,
+    regularPrice: "599",
+    offerPrice: "399",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 33% de descuento haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-rd-33",
+  },
 ];
 
 /**
