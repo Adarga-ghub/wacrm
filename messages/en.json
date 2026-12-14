@@ -148,6 +148,7 @@
       "dateAll": "All dates",
       "dateToday": "Today",
       "dateYesterday": "Yesterday",
+      "dateDayBeforeYesterday": "Day before yesterday",
       "dateLast3Days": "Last 3 days",
       "dateLast7Days": "Last 7 days",
       "tags": "Tags",
