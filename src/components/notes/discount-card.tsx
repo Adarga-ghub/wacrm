@@ -58,12 +58,12 @@ function ActionBox({
   const doneLabel = mode === "copy" ? "Copiado" : "Enviado";
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-background/50 p-3">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background/50 p-2.5 sm:flex-row sm:items-start sm:gap-3 sm:p-3">
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
-        <div className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
+        <div className="mt-1 whitespace-pre-wrap break-words text-[13px] text-foreground sm:text-sm">
           {children}
         </div>
       </div>
@@ -72,7 +72,7 @@ function ActionBox({
         onClick={run}
         disabled={state === "busy"}
         className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 self-end rounded-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-70",
+          "inline-flex shrink-0 items-center justify-center gap-1.5 self-stretch rounded-md sm:self-end border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-70",
           state === "done"
             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
             : mode === "send"
@@ -106,16 +106,16 @@ export function DiscountCard({
   className?: string;
 }) {
   return (
-    <div className={cn("space-y-3 rounded-xl border border-border bg-card p-4", className)}>
+    <div className={cn("min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4", className)}>
       {/* Encabezado: país, descuento, precio regular, oferta + bandera */}
-      <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
-        <div className="space-y-0.5 text-sm">
+      <div className="flex min-w-0 items-start justify-between gap-3 rounded-lg border border-border p-2.5 sm:gap-4 sm:p-3">
+        <div className="min-w-0 space-y-0.5 text-[13px] sm:text-sm">
           {/* +10 px sobre el tamaño original (16 → 26 y 14 → 24). Descuento en
               blanco (en tema claro, color de texto normal para que se lea). */}
-          <p className="text-[26px] font-bold leading-tight text-foreground">
+          <p className="text-[20px] font-bold leading-tight text-foreground sm:text-[26px]">
             {note.country}
           </p>
-          <p className="text-[24px] font-semibold leading-tight text-white [html[data-mode=light]_&]:text-foreground">
+          <p className="text-[18px] font-semibold leading-tight text-white sm:text-[24px] [html[data-mode=light]_&]:text-foreground">
             {note.percent}% de descuento
           </p>
           <p className="text-muted-foreground">
@@ -131,7 +131,7 @@ export function DiscountCard({
         <img
           src={`https://flagcdn.com/w80/${note.iso.toLowerCase()}.png`}
           alt={`Bandera de ${note.country}`}
-          className="h-10 w-auto shrink-0 rounded border border-border"
+          className="h-7 w-auto shrink-0 rounded border border-border sm:h-10"
         />
       </div>
 
@@ -157,7 +157,7 @@ export function DiscountCard({
           href={note.link}
           target="_blank"
           rel="noreferrer"
-          className="text-primary underline-offset-2 hover:underline"
+          className="break-all text-primary underline-offset-2 hover:underline"
         >
           {note.link}
         </a>

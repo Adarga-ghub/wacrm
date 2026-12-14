@@ -109,7 +109,7 @@ export function DiscountSendMenu({
       </Popover>
 
       <Dialog open={!!selected} onOpenChange={(v) => !v && setSelected(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto p-3 sm:max-w-xl sm:p-4 [&>*]:min-w-0">
           <DialogHeader>
             <DialogTitle>Enviar descuento</DialogTitle>
             <DialogDescription>
