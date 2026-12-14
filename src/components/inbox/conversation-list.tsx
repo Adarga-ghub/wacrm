@@ -8,8 +8,9 @@ import {
   normalizeConversations,
 } from "@/lib/inbox/conversations";
 import { cn } from "@/lib/utils";
+import { countryNameFromIso, getPhoneCountry } from "@/lib/whatsapp/phone-country";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, Calendar } from "lucide-react";
+import { Search, ChevronDown, X, Calendar, Globe } from "lucide-react";
 import { formatDistanceToNow, isSameDay, isToday, isYesterday, startOfDay, subDays } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -91,6 +92,9 @@ export function ConversationList({
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  // Country filter — derived from the contact's phone calling code (same
+  // detection as the flag chip in the thread). OR logic, like tags.
+  const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
 
   // Filtered-contacts count badge — on by default, restored from
   // localStorage after mount (not in the initializer, to avoid a
@@ -198,6 +202,30 @@ export function ConversationList({
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [conversations]);
 
+  // Country of each conversation (from the contact phone calling code),
+  // computed once per list load and reused by the filter and its options.
+  const countryByConversation = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of conversations) {
+      const iso = getPhoneCountry(c.contact?.phone)?.iso;
+      if (iso) m.set(c.id, iso);
+    }
+    return m;
+  }, [conversations]);
+
+  // Only countries with at least one conversation, busiest first.
+  const countryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const iso of countryByConversation.values()) {
+      counts.set(iso, (counts.get(iso) ?? 0) + 1);
+    }
+    return Array.from(counts, ([iso, count]) => ({
+      iso,
+      count,
+      name: countryNameFromIso(iso),
+    })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [countryByConversation]);
+
   const tagsById = useMemo(() => {
     const m = new Map<string, Tag>();
     for (const t of tags) m.set(t.id, t);
@@ -230,6 +258,14 @@ export function ConversationList({
       });
     }
 
+    if (selectedCountries.length > 0) {
+      const wanted = new Set(selectedCountries);
+      result = result.filter((c) => {
+        const iso = countryByConversation.get(c.id);
+        return !!iso && wanted.has(iso);
+      });
+    }
+
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
       result = result.filter((c) =>
@@ -251,7 +287,13 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, dateRange, search, selectedTagIds, selectedCompany]);
+  }, [conversations, filter, dateRange, search, selectedTagIds, selectedCompany, selectedCountries, countryByConversation]);
+
+  const toggleCountry = useCallback((iso: string) => {
+    setSelectedCountries((prev) =>
+      prev.includes(iso) ? prev.filter((c) => c !== iso) : [...prev, iso]
+    );
+  }, []);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -262,11 +304,15 @@ export function ConversationList({
   const clearContactFilters = useCallback(() => {
     setSelectedTagIds([]);
     setSelectedCompany(null);
+    setSelectedCountries([]);
     setDateRange("all");
   }, []);
 
   const hasContactFilters =
-    selectedTagIds.length > 0 || selectedCompany !== null || dateRange !== "all";
+    selectedTagIds.length > 0 ||
+    selectedCompany !== null ||
+    selectedCountries.length > 0 ||
+    dateRange !== "all";
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -408,6 +454,49 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
+          {countryOptions.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  selectedCountries.length > 0
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Globe className="h-3 w-3" />
+                {t("country")}
+                {selectedCountries.length > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {selectedCountries.length}
+                  </span>
+                )}
+                <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="max-h-72 w-60 border-border bg-popover"
+              >
+                {countryOptions.map((co) => (
+                  <DropdownMenuCheckboxItem
+                    key={co.iso}
+                    checked={selectedCountries.includes(co.iso)}
+                    onCheckedChange={() => toggleCountry(co.iso)}
+                    className="text-sm text-popover-foreground"
+                  >
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <CountryFlag iso={co.iso} />
+                      <span className="truncate">{co.name}</span>
+                      <span className="ml-auto pl-2 text-[11px] tabular-nums text-muted-foreground">
+                        {co.count}
+                      </span>
+                    </span>
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
           {companies.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -515,6 +604,19 @@ export function ConversationList({
                 <X className="h-3 w-3" />
               </button>
             )}
+            {selectedCountries.map((iso) => (
+              <button
+                key={iso}
+                onClick={() => toggleCountry(iso)}
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
+              >
+                <CountryFlag iso={iso} />
+                <span className="max-w-24 truncate">
+                  {countryOptions.find((co) => co.iso === iso)?.name ?? iso}
+                </span>
+                <X className="h-3 w-3" />
+              </button>
+            ))}
             <button
               onClick={clearContactFilters}
               className="px-1 text-[11px] text-muted-foreground hover:text-foreground"
@@ -563,6 +665,21 @@ interface ConversationItemProps {
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
+}
+
+/** flagcdn PNG (Windows does not render emoji flags) — same source as the thread country chip. */
+function CountryFlag({ iso }: { iso: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://flagcdn.com/w40/${iso.toLowerCase()}.png`}
+      alt=""
+      width={16}
+      height={12}
+      loading="lazy"
+      className="h-3 w-4 shrink-0 rounded-[2px] object-cover shadow-[0_0_0_0.5px_rgba(0,0,0,0.25)]"
+    />
+  );
 }
 
 function ConversationItem({

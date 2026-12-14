@@ -153,6 +153,7 @@
       "dateLast7Days": "최근 7일",
       "tags": "태그",
       "company": "회사",
+      "country": "국가",
       "allCompanies": "전체 회사",
       "clearAll": "모두 지우기",
       "filteredCount": "연락처 {count}개",

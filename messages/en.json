@@ -153,6 +153,7 @@
       "dateLast7Days": "Last 7 days",
       "tags": "Tags",
       "company": "Company",
+      "country": "Country",
       "allCompanies": "All companies",
       "clearAll": "Clear all",
       "filteredCount": "{count} {count, plural, =1 {contact} other {contacts}}",
