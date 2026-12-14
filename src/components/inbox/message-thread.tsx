@@ -1292,12 +1292,51 @@ export function MessageThread({
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+          {/* Celular: solo el círculo con la inicial. Al tocarlo abre un
+              recuadro con nombre, teléfono y "Activo hace…" completos, así
+              la franja de íconos tiene todo el espacio. En PC no cambia. */}
+          <Popover>
+            <PopoverTrigger
+              aria-label="Ver información del contacto"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground lg:hidden"
+            >
+              {displayName.charAt(0).toUpperCase()}
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto max-w-[85vw] gap-0.5 p-3 lg:hidden">
+            <h2 className="break-all text-sm font-semibold text-foreground">{displayName}</h2>
+            {contact.phone ? (
+              <p className="break-all text-xs text-muted-foreground">{contact.phone}</p>
+            ) : (
+              // No phone on file (see ContactSidebar's matching banner for
+              // why) — flagged here too since this header is visible even
+              // when the sidebar is collapsed, and it's the first thing an
+              // agent sees before trying to reply.
+              <p className="flex items-center gap-1 text-xs text-amber-500">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                {t("noPhone")}
+              </p>
+            )}
+            {/* Customer's own last-activity ("Activo hace…"), derived
+                from their most recent inbound message — not
+                WhatsApp's real presence, which Meta never exposes to
+                a business. CRM-internal only: whether the agent/bot
+                is typing right now is deliberately NOT shown here —
+                the real signal for that is the WhatsApp
+                typing_indicator sent to the customer's own phone (see
+                the composer and the AI auto-reply pipeline), which
+                this label has no bearing on either way. Hidden once
+                the thread is closed, or if there's nothing to show. */}
+            {conversation.status !== "closed" && lastCustomerMessageAt && (
+              <p className="break-all text-[11px] text-muted-foreground/80">
+                {formatLastSeenEs(lastCustomerMessageAt, now)}
+              </p>
+            )}
+            </PopoverContent>
+          </Popover>
+          <div className="hidden lg:flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
             {displayName.charAt(0).toUpperCase()}
           </div>
-          {/* Celular: nombre, teléfono y "Activo hace…" con ancho limitado (se
-              cortan con …) para dejar el espacio a la franja de íconos. */}
-          <div className="min-w-0 max-w-[96px] sm:max-w-[200px] lg:max-w-none">
+          <div className="hidden min-w-0 lg:block">
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
             {contact.phone ? (
               <p className="truncate text-xs text-muted-foreground">{contact.phone}</p>
