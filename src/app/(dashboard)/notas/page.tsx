@@ -66,8 +66,12 @@ function DiscountCard({ note }: { note: DiscountNote }) {
       {/* Encabezado: país, descuento, precio regular, oferta + bandera */}
       <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
         <div className="space-y-0.5 text-sm">
-          <p className="text-base font-bold text-foreground">{note.country}</p>
-          <p className="font-semibold text-primary">
+          {/* +10 px sobre el tamaño original (16 → 26 y 14 → 24). Descuento en
+              blanco (en tema claro, color de texto normal para que se lea). */}
+          <p className="text-[26px] font-bold leading-tight text-foreground">
+            {note.country}
+          </p>
+          <p className="text-[24px] font-semibold leading-tight text-white [html[data-mode=light]_&]:text-foreground">
             {note.percent}% de descuento
           </p>
           <p className="text-muted-foreground">
