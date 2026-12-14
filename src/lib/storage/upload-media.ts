@@ -22,19 +22,15 @@ export const MEDIA_MAX_BYTES = 100 * 1024 * 1024;
  * a file that the bucket would accept but Meta would reject is caught
  * client-side BEFORE upload — otherwise it lands in storage as an orphan
  * and the send fails with a confusing 400. Images are Meta's tightest
- * cap at 5 MB; video/audio are capped at Meta's 16 MB ceiling.
- *
- * Documents are deliberately UNCAPPED (owner's request, 2026-12-14, to
- * test sending files over Meta's documented 100 MB document limit).
- * Migration 076 drops the bucket-level cap to match. If sends over
- * 100 MB fail at Meta (webhook error 131052), restore `100 * 1024 * 1024`
- * here and re-run migration 058.
+ * cap at 5 MB; video/audio are capped at Meta's 16 MB ceiling; documents
+ * are held at Meta's 100 MB document cap (migration 058 raised the
+ * bucket limit to match).
  */
 export const MEDIA_MAX_BYTES_BY_KIND = {
   image: 5 * 1024 * 1024,
   video: 16 * 1024 * 1024,
   audio: 16 * 1024 * 1024,
-  document: Number.POSITIVE_INFINITY,
+  document: 100 * 1024 * 1024,
 } as const;
 
 /**
