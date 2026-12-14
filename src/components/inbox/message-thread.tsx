@@ -1339,7 +1339,7 @@ export function MessageThread({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1367,128 +1367,135 @@ export function MessageThread({
             </button>
           )}
 
-          {/* Manual refresh — forces a refetch of the messages + the
-              conversation list (the parent bumps its resyncToken). Useful
-              when realtime missed an event or the agent just wants to be
-              sure nothing's stale. Only rendered when the parent wires
-              up `onRefresh`. */}
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={handleRefreshClick}
-              disabled={isRefreshing}
-              aria-label={t("refreshConversation")}
-              title={t("refresh")}
-              className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
-              )}
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")}
-              />
-            </button>
-          )}
+          {/* Franja deslizable (celular): Actualizar, %, Tags y Cobrar, en ese
+              orden. Si no caben, se desliza con el dedo y los íconos que
+              salen se esconden por debajo (overflow), sin tapar el nombre
+              ni los controles fijos de la derecha (estado, agente, borrar).
+              En la PC todo cabe y se ve igual que antes. */}
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Manual refresh — forces a refetch of the messages + the
+                conversation list (the parent bumps its resyncToken). Useful
+                when realtime missed an event or the agent just wants to be
+                sure nothing's stale. Only rendered when the parent wires
+                up `onRefresh`. */}
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={handleRefreshClick}
+                disabled={isRefreshing}
+                aria-label={t("refreshConversation")}
+                title={t("refresh")}
+                className={cn(
+                  "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
+                )}
+              >
+                <RefreshCw
+                  className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")}
+                />
+              </button>
+            )}
 
-          {/* Payments module's Inbox entry point — generates a
-              payment link prefilled with this contact and sends it
-              right here, in the same conversation the agent is
-              already in. Needs a resolved contact to attach the link
-              to, same gate the tag picker below uses. */}
-          {/* Descuentos del país del contacto (sección Notas): abre la
-              tarjeta elegida con botones "Enviar" a este chat. */}
-          <DiscountSendMenu phone={contact.phone} onSendText={(text) => handleSend(text)} />
+            {/* Descuentos del país del contacto (sección Notas): abre la
+                tarjeta elegida con botones "Enviar" a este chat. */}
+            <DiscountSendMenu phone={contact.phone} onSendText={(text) => handleSend(text)} />
 
-          {contactId && (
-            <ChargeFromConversationDialog
-              contactId={contactId}
-              conversationId={conversation.id}
-            />
-          )}
-
-          {/* Tags panel — quick add/remove without leaving the chat
-              (issue: tagging previously required opening the contact
-              record from Contacts). Mirrors the contact sidebar's tag
-              list and the conversation list's tag-filter picker. Built on
-              Popover rather than the Menu-based DropdownMenu because it
-              needs free-form pointer interaction inside it (drag-to-reorder
-              + resize handles) that a menu's item-selection semantics would
-              fight with. */}
-          <Popover>
-            <PopoverTrigger
-              className={cn(
-                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                contactTagIds.length > 0 ? "text-primary" : "text-muted-foreground"
-              )}
-            >
-              <TagIcon className="h-3 w-3" />
-              <span className="hidden sm:inline">{t("tags")}</span>
-              {contactTagIds.length > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                  {contactTagIds.length}
-                </span>
-              )}
-              <ChevronDown className="h-3 w-3" />
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="relative flex w-auto flex-col gap-0 overflow-hidden border-border bg-popover p-0"
-              style={{ width: tagsPanelSize.width, height: tagsPanelSize.height }}
-            >
-              {allTags.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">
-                  {t("noTagsAvailable")}
-                </p>
-              ) : (
-                <ScrollArea className="min-h-0 flex-1 p-1">
-                  <DndContext
-                    sensors={tagsDragSensors}
-                    collisionDetection={closestCenter}
-                    onDragEnd={handleTagsDragEnd}
-                  >
-                    <SortableContext
-                      items={orderedTags.map((tag) => tag.id)}
-                      strategy={verticalListSortingStrategy}
+            {/* Tags panel — quick add/remove without leaving the chat
+                (issue: tagging previously required opening the contact
+                record from Contacts). Mirrors the contact sidebar's tag
+                list and the conversation list's tag-filter picker. Built on
+                Popover rather than the Menu-based DropdownMenu because it
+                needs free-form pointer interaction inside it (drag-to-reorder
+                + resize handles) that a menu's item-selection semantics would
+                fight with. */}
+            <Popover>
+              <PopoverTrigger
+                className={cn(
+                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  contactTagIds.length > 0 ? "text-primary" : "text-muted-foreground"
+                )}
+              >
+                <TagIcon className="h-3 w-3" />
+                <span className="hidden sm:inline">{t("tags")}</span>
+                {contactTagIds.length > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {contactTagIds.length}
+                  </span>
+                )}
+                <ChevronDown className="h-3 w-3" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="relative flex w-auto flex-col gap-0 overflow-hidden border-border bg-popover p-0"
+                style={{ width: tagsPanelSize.width, height: tagsPanelSize.height }}
+              >
+                {allTags.length === 0 ? (
+                  <p className="p-3 text-sm text-muted-foreground">
+                    {t("noTagsAvailable")}
+                  </p>
+                ) : (
+                  <ScrollArea className="min-h-0 flex-1 p-1">
+                    <DndContext
+                      sensors={tagsDragSensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleTagsDragEnd}
                     >
-                      <div className="flex flex-col gap-0.5">
-                        {orderedTags.map((tag) => (
-                          <SortableTagRow
-                            key={tag.id}
-                            tag={tag}
-                            checked={contactTagIds.includes(tag.id)}
-                            onToggle={() => handleToggleContactTag(tag.id)}
-                            dragLabel={t("dragToReorder")}
-                          />
-                        ))}
-                      </div>
-                    </SortableContext>
-                  </DndContext>
-                </ScrollArea>
-              )}
+                      <SortableContext
+                        items={orderedTags.map((tag) => tag.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div className="flex flex-col gap-0.5">
+                          {orderedTags.map((tag) => (
+                            <SortableTagRow
+                              key={tag.id}
+                              tag={tag}
+                              checked={contactTagIds.includes(tag.id)}
+                              onToggle={() => handleToggleContactTag(tag.id)}
+                              dragLabel={t("dragToReorder")}
+                            />
+                          ))}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  </ScrollArea>
+                )}
+  
+                {/* Resize handles — right edge (width), bottom edge (height),
+                    and the corner (both at once). Sizes persist to
+                    localStorage on pointerup so the panel reopens at
+                    whatever size the user last left it. */}
+                <div
+                  onPointerDown={handleTagsResizeStart("x")}
+                  className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize touch-none"
+                  aria-label={t("resizeTagsPanelWidth")}
+                  role="separator"
+                />
+                <div
+                  onPointerDown={handleTagsResizeStart("y")}
+                  className="absolute bottom-0 left-0 h-1.5 w-full cursor-ns-resize touch-none"
+                  aria-label={t("resizeTagsPanelHeight")}
+                  role="separator"
+                />
+                <div
+                  onPointerDown={handleTagsResizeStart("xy")}
+                  className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize touch-none"
+                  aria-label={t("resizeTagsPanel")}
+                  role="separator"
+                />
+              </PopoverContent>
+            </Popover>
 
-              {/* Resize handles — right edge (width), bottom edge (height),
-                  and the corner (both at once). Sizes persist to
-                  localStorage on pointerup so the panel reopens at
-                  whatever size the user last left it. */}
-              <div
-                onPointerDown={handleTagsResizeStart("x")}
-                className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize touch-none"
-                aria-label={t("resizeTagsPanelWidth")}
-                role="separator"
+            {/* Payments module's Inbox entry point — generates a
+                payment link prefilled with this contact and sends it
+                right here, in the same conversation the agent is
+                already in. Needs a resolved contact to attach the link
+                to, same gate the tag picker below uses. */}
+            {contactId && (
+              <ChargeFromConversationDialog
+                contactId={contactId}
+                conversationId={conversation.id}
               />
-              <div
-                onPointerDown={handleTagsResizeStart("y")}
-                className="absolute bottom-0 left-0 h-1.5 w-full cursor-ns-resize touch-none"
-                aria-label={t("resizeTagsPanelHeight")}
-                role="separator"
-              />
-              <div
-                onPointerDown={handleTagsResizeStart("xy")}
-                className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize touch-none"
-                aria-label={t("resizeTagsPanel")}
-                role="separator"
-              />
-            </PopoverContent>
-          </Popover>
+            )}
+          </div>
 
           {/* Status dropdown */}
           <DropdownMenu>
