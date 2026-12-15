@@ -707,17 +707,17 @@ function ConversationItem({
       onClick={handleClick}
       className={cn(
         "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        // Contacto abierto: borde y fondo naranja para ubicarlo de un vistazo.
-        isActive && "border-l-4 border-orange-500 bg-orange-500/15 hover:bg-orange-500/20"
+        // Contacto abierto: borde y fondo morado (color del CRM) para ubicarlo de un vistazo.
+        isActive && "border-l-4 border-primary bg-primary/15 hover:bg-primary/20"
       )}
     >
-      {/* Avatar: en el contacto abierto, círculo naranja vivo con la letra
-          blanca y contorno negro (para que no se pierda sobre el naranja). */}
+      {/* Avatar: en el contacto abierto, círculo morado (color del CRM) con la letra
+          blanca y contorno negro (para que no se pierda sobre el morado). */}
       <div
         className={cn(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium",
           isActive
-            ? "bg-orange-500 text-base font-extrabold text-white ring-2 ring-orange-400 ring-offset-2 ring-offset-background"
+            ? "bg-primary text-base font-extrabold text-white ring-2 ring-primary/70 ring-offset-2 ring-offset-background"
             : "bg-muted text-foreground"
         )}
         style={
