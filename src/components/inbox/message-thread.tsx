@@ -1438,7 +1438,7 @@ export function MessageThread({
 
             {/* Descuentos del país del contacto (sección Notas): abre la
                 tarjeta elegida con botones "Enviar" a este chat. */}
-            <DiscountSendMenu phone={contact.phone} onSendText={(text) => handleSend(text)} />
+            <DiscountSendMenu contactId={contactId} phone={contact.phone} onSendText={(text) => handleSend(text)} />
 
             {/* Tags panel — quick add/remove without leaving the chat
                 (issue: tagging previously required opening the contact
