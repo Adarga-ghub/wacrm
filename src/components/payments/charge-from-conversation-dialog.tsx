@@ -2,32 +2,41 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { CreditCard, Loader2 } from "lucide-react"
+import { AlertTriangle, Banknote, BookOpen, CreditCard, Loader2 } from "lucide-react"
 
-import type { PaymentForm } from "@/types"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
 
 /**
- * "Cobrar" — the Inbox's own entry point into the payments module.
- * Generates a `payment_links` row prefilled with the open
- * conversation's contact (so a webhook/capture that completes later
- * resolves straight back to this same contact) and sends the URL as
- * a normal text message in the same conversation via the existing
- * `/api/whatsapp/send` — no new send path, just a shortcut to the
- * one that already exists.
+ * Ícono de la tarjeta del encabezado del chat. Antes generaba un enlace
+ * de pago ("Charge this contact"); por pedido del usuario ahora sirve
+ * para mover a mano, en 2-3 clics, las dos automatizaciones de pago por
+ * transferencia cuando el agente de IA está apagado en ese chat:
+ *
+ * 1. "Enviar datos de transferencia": manda un texto con la frase
+ *    "te paso mis datos bancarios", que activa la automatización
+ *    "RD · TRANSFERENCIA - Pregunta: ¿envío los datos? (botones)".
+ * 2. "Enviar acceso a los libros": manda la frase "Aquí tienes el acceso
+ *    para que descargues tu libro", que activa "COMPROBANTE - Enviar
+ *    acceso a descargar (transferencia)" (entrega + compra a Meta). Pide
+ *    CONFIRMACIÓN antes de enviarse, para no mandarlo por error.
+ *
+ * Si se cambian estos textos, deben seguir conteniendo esas frases
+ * clave (las palabras clave de las automatizaciones). Nunca uses la
+ * palabra "botón": activa la automatización general de pago en dólares.
  */
+const TRANSFER_DATA_MESSAGE =
+  "¡Con gusto! Ahora te paso mis datos bancarios para que puedas realizar la transferencia. 🙏"
+const BOOKS_ACCESS_MESSAGE =
+  "Muchísimas gracias por tu compra. Aquí tienes el acceso para que descargues tu libro."
+
 export function ChargeFromConversationDialog({
   contactId,
   conversationId,
@@ -35,75 +44,39 @@ export function ChargeFromConversationDialog({
   contactId: string
   conversationId: string
 }) {
+  void contactId
   const [open, setOpen] = useState(false)
-  const [forms, setForms] = useState<PaymentForm[] | null>(null)
-  const [formId, setFormId] = useState("")
-  const [sendAutomation, setSendAutomation] = useState(true)
-  const [amountOverride, setAmountOverride] = useState("")
-  const [sending, setSending] = useState(false)
+  const [sending, setSending] = useState<"transfer" | "books" | null>(null)
+  const [confirmBooks, setConfirmBooks] = useState(false)
 
-  async function handleOpenChange(next: boolean) {
+  function handleOpenChange(next: boolean) {
     setOpen(next)
-    if (next && forms === null) {
-      const res = await fetch("/api/payments/forms")
-      if (res.ok) {
-        const data = await res.json()
-        const published = (data.forms as PaymentForm[]).filter((f) => f.status === "published")
-        setForms(published)
-        if (published[0]) {
-          setFormId(published[0].id)
-          setSendAutomation(published[0].send_automation_default)
-        }
-      } else {
-        setForms([])
-      }
-    }
+    if (!next) setConfirmBooks(false)
   }
 
-  function selectForm(id: string) {
-    setFormId(id)
-    const f = forms?.find((x) => x.id === id)
-    if (f) setSendAutomation(f.send_automation_default)
-  }
-
-  async function handleSend() {
-    if (!formId) return
-    setSending(true)
+  async function send(kind: "transfer" | "books") {
+    if (sending) return
+    setSending(kind)
     try {
-      const linkRes = await fetch(`/api/payments/forms/${formId}/links`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contact_id: contactId,
-          send_automation: sendAutomation,
-          amount_override: amountOverride ? Number(amountOverride) : null,
-        }),
-      })
-      const linkData = await linkRes.json()
-      if (!linkRes.ok) {
-        toast.error(linkData.error || "Could not create the payment link")
-        return
-      }
-      const fullUrl = `${window.location.origin}${linkData.url}`
-
-      const sendRes = await fetch("/api/whatsapp/send", {
+      const res = await fetch("/api/whatsapp/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversation_id: conversationId,
           message_type: "text",
-          content_text: fullUrl,
+          content_text: kind === "transfer" ? TRANSFER_DATA_MESSAGE : BOOKS_ACCESS_MESSAGE,
         }),
       })
-      if (!sendRes.ok) {
-        toast.error("Link created, but sending it failed — copy it manually: " + fullUrl)
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        toast.error(`No se pudo enviar: ${data.error || `HTTP ${res.status}`}`)
         return
       }
-      toast.success("Payment link sent")
+      toast.success(kind === "transfer" ? "Datos de transferencia en camino" : "Acceso a los libros en camino")
+      setConfirmBooks(false)
       setOpen(false)
-      setAmountOverride("")
     } finally {
-      setSending(false)
+      setSending(null)
     }
   }
 
@@ -113,86 +86,93 @@ export function ChargeFromConversationDialog({
         render={
           <button
             type="button"
-            aria-label="Charge"
-            title="Charge"
+            aria-label="Transferencia y entrega"
+            title="Transferencia y entrega"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <CreditCard className="h-3.5 w-3.5" />
           </button>
         }
       />
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Charge this contact</DialogTitle>
+          <DialogTitle>Transferencia y entrega</DialogTitle>
           <DialogDescription>
-            Generates a payment link and sends it in this conversation.
+            Para cuando la IA está apagada en este chat: cada botón envía el mensaje que activa
+            su automatización.
           </DialogDescription>
         </DialogHeader>
 
-        {forms === null ? (
-          <div className="flex h-24 items-center justify-center">
-            <Loader2 className="size-5 animate-spin text-primary" />
-          </div>
-        ) : forms.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            You don&apos;t have any published payment forms yet.
-          </p>
-        ) : (
+        {confirmBooks ? (
           <div className="space-y-4">
-            <div className="grid gap-2">
-              <Label className="text-muted-foreground">Payment form</Label>
-              <select
-                value={formId}
-                onChange={(e) => selectForm(e.target.value)}
-                className="h-9 w-full rounded-lg border border-border bg-muted px-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              >
-                {forms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Send automation on payment
+            <div className="flex gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-foreground">¿Enviar el acceso a los libros?</p>
+                <p className="text-muted-foreground">
+                  Hazlo solo si ya confirmaste el pago. El cliente recibirá el botón para descargar
+                  el libro y se le marcará la compra.
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Turn off if you already sent the files to this contact.
-                </p>
+                <p className="text-muted-foreground">Se enviará: «{BOOKS_ACCESS_MESSAGE}»</p>
               </div>
-              <Switch checked={sendAutomation} onCheckedChange={(v) => setSendAutomation(!!v)} />
             </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={() => setConfirmBooks(false)} disabled={!!sending}>
+                No, volver
+              </Button>
+              <Button
+                onClick={() => send("books")}
+                disabled={!!sending}
+                className="bg-emerald-600 text-white hover:bg-emerald-600/90"
+              >
+                {sending === "books" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Sí, enviar acceso
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => send("transfer")}
+              disabled={!!sending}
+              className="flex w-full items-start gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-muted disabled:opacity-60"
+            >
+              {sending === "transfer" ? (
+                <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-primary" />
+              ) : (
+                <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              )}
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-foreground">
+                  Enviar datos de transferencia
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Cuando el cliente pide pagar por transferencia. Le llegan los botones para
+                  recibir los datos de Banreservas.
+                </span>
+              </span>
+            </button>
 
-            <div className="grid gap-2">
-              <Label className="text-muted-foreground">Custom amount (optional)</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={amountOverride}
-                onChange={(e) => setAmountOverride(e.target.value)}
-                placeholder="Use the form's amount"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmBooks(true)}
+              disabled={!!sending}
+              className="flex w-full items-start gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-muted disabled:opacity-60"
+            >
+              <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-foreground">
+                  Enviar acceso a los libros
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Cuando el cliente ya envió el comprobante y confirmaste el pago. Pide
+                  confirmación antes de enviarse.
+                </span>
+              </span>
+            </button>
           </div>
         )}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSend}
-            disabled={sending || !formId}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Generate and send
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
