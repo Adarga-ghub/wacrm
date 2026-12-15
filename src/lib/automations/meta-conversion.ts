@@ -3,6 +3,7 @@ import { sendConversionEvent } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { supabaseAdmin } from './admin-client'
+import { matchesTestPhone } from '@/lib/ai/routing'
 
 // ------------------------------------------------------------
 // "Send Conversion Event" automation step — reports a WhatsApp-side
@@ -89,6 +90,18 @@ export async function sendMetaConversionEvent(
     .maybeSingle()
   if (contactErr || !contact?.phone) {
     return { sent: false, reason: 'contact not found for this account' }
+  }
+
+  // Números de prueba (AI Agents → Números de prueba): sus compras y
+  // entregas son pruebas del dueño, así que NUNCA se reportan a Meta
+  // (no deben contar como ventas en las campañas). El resto de la
+  // automatización (entrega, etiquetas) sigue funcionando normal.
+  const { data: testPhones } = await db
+    .from('ai_test_phones')
+    .select('phone')
+    .eq('account_id', args.accountId)
+  if (((testPhones ?? []) as { phone: string }[]).some((t) => matchesTestPhone(contact.phone, t.phone))) {
+    return { sent: false, reason: 'test number (AI Agents → Números de prueba): conversion event not sent to Meta' }
   }
 
   // Most recent ad click for this contact, if any — the conversation
