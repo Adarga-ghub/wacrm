@@ -14,9 +14,9 @@ import { offerMessage, type DiscountNote } from "@/lib/notes/discount-notes";
  * - `mode="send"` (encabezado del Inbox): el botón lo envía directo al
  *   chat abierto con `onSend`.
  */
-type Mode = "copy" | "send";
+export type Mode = "copy" | "send";
 
-function ActionBox({
+export function ActionBox({
   label,
   text,
   mode,

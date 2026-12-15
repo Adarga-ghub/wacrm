@@ -90,6 +90,7 @@ import { buildReplyPreview } from "./reply-quote";
 import { renderTemplateBody } from "@/lib/whatsapp/template-body";
 import { ChargeFromConversationDialog } from "@/components/payments/charge-from-conversation-dialog";
 import { DiscountSendMenu } from "./discount-send-menu";
+import { PostsaleSendMenu } from "./postsale-send-menu";
 import { toast } from "sonner";
 
 interface ReplyDraft {
@@ -1439,6 +1440,9 @@ export function MessageThread({
             {/* Descuentos del país del contacto (sección Notas): abre la
                 tarjeta elegida con botones "Enviar" a este chat. */}
             <DiscountSendMenu contactId={contactId} phone={contact.phone} onSendText={(text) => handleSend(text)} />
+
+            {/* Ofertas de postventa (sección Postventa) del país del contacto. */}
+            <PostsaleSendMenu phone={contact.phone} onSendText={(text) => handleSend(text)} />
 
             {/* Tags panel — quick add/remove without leaving the chat
                 (issue: tagging previously required opening the contact

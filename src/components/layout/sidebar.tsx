@@ -20,6 +20,7 @@ import {
   Settings,
   Shield,
   StickyNote,
+  Gift,
   User,
   UserCog,
   Users,
@@ -102,6 +103,7 @@ const navItems: NavItem[] = [
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
   { href: "/notas", labelKey: "notes", icon: StickyNote },
+  { href: "/postventa", labelKey: "postsale", icon: Gift },
 ];
 
 const bottomNavItems = [
