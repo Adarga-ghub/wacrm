@@ -151,6 +151,7 @@
       "dateToday": "Today",
       "dateYesterday": "Yesterday",
       "dateDayBeforeYesterday": "Day before yesterday",
+      "dateThreeDaysAgo": "3 days ago (that day only)",
       "dateLast3Days": "Last 3 days",
       "dateLast7Days": "Last 7 days",
       "tags": "Tags",

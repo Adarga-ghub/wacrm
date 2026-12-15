@@ -54,7 +54,7 @@ const STATUS_COLORS: Record<ConversationStatus, string> = {
 type InboxFilter = ConversationStatus | "all" | "unread";
 
 /** When a contact "entered" the inbox — filtered against `conversation.created_at`. */
-type DateRangeFilter = "all" | "today" | "yesterday" | "dayBeforeYesterday" | "last3days" | "last7days";
+type DateRangeFilter = "all" | "today" | "yesterday" | "dayBeforeYesterday" | "threeDaysAgo" | "last3days" | "last7days";
 
 export function ConversationList({
   activeConversationId,
@@ -78,6 +78,7 @@ export function ConversationList({
     { label: t("dateToday"), value: "today" },
     { label: t("dateYesterday"), value: "yesterday" },
     { label: t("dateDayBeforeYesterday"), value: "dayBeforeYesterday" },
+    { label: t("dateThreeDaysAgo"), value: "threeDaysAgo" },
     { label: t("dateLast3Days"), value: "last3days" },
     { label: t("dateLast7Days"), value: "last7days" },
   ], [t]);
@@ -251,6 +252,8 @@ export function ConversationList({
         if (dateRange === "yesterday") return isYesterday(createdAt);
         // Just that one calendar day (not a window), like Today / Yesterday.
         if (dateRange === "dayBeforeYesterday") return isSameDay(createdAt, subDays(new Date(), 2));
+        // Solo el día anterior a "antes de ayer" (hace 3 días), sin los demás.
+        if (dateRange === "threeDaysAgo") return isSameDay(createdAt, subDays(new Date(), 3));
         // Rolling 3-day window: today plus the previous 2 days.
         if (dateRange === "last3days") return createdAt >= subDays(startOfDay(new Date()), 2);
         // Rolling 7-day window: today plus the previous 6 days.
@@ -391,16 +394,17 @@ export function ConversationList({
               {dateRange === "all" ? t("dateFilterLabel") : activeDateFilter?.label}
               <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
+            {/* Más ancha y ajustable (esquina inferior derecha): cada opción en una sola fila. */}
             <DropdownMenuContent
               align="start"
-              className="border-border bg-popover"
+              className="w-auto min-w-52 max-w-[90vw] resize-x overflow-auto border-border bg-popover"
             >
               {DATE_RANGE_OPTIONS.map((opt) => (
                 <DropdownMenuItem
                   key={opt.value}
                   onClick={() => setDateRange(opt.value)}
                   className={cn(
-                    "text-sm",
+                    "whitespace-nowrap text-sm",
                     dateRange === opt.value
                       ? "text-primary"
                       : "text-popover-foreground"

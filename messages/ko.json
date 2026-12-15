@@ -151,6 +151,7 @@
       "dateToday": "오늘",
       "dateYesterday": "어제",
       "dateDayBeforeYesterday": "그저께",
+      "dateThreeDaysAgo": "3일 전 (그날만)",
       "dateLast3Days": "최근 3일",
       "dateLast7Days": "최근 7일",
       "tags": "태그",
