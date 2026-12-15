@@ -707,11 +707,25 @@ function ConversationItem({
       onClick={handleClick}
       className={cn(
         "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        // Contacto abierto: borde y fondo naranja para ubicarlo de un vistazo.
+        isActive && "border-l-4 border-orange-500 bg-orange-500/15 hover:bg-orange-500/20"
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+      {/* Avatar: en el contacto abierto, círculo naranja vivo con la letra
+          blanca y contorno negro (para que no se pierda sobre el naranja). */}
+      <div
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium",
+          isActive
+            ? "bg-orange-500 text-base font-extrabold text-white ring-2 ring-orange-400 ring-offset-2 ring-offset-background"
+            : "bg-muted text-foreground"
+        )}
+        style={
+          isActive
+            ? { textShadow: "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 2px #000" }
+            : undefined
+        }
+      >
         {contact?.avatar_url ? (
           <img
             src={contact.avatar_url}
@@ -726,7 +740,7 @@ function ConversationItem({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+          <span className={cn("truncate text-sm text-foreground", isActive ? "font-bold" : "font-medium")}>
             {displayName}
           </span>
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
