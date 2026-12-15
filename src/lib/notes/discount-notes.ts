@@ -10,6 +10,11 @@
  * el otro. NO uses la palabra "botón" en el disparador: la automatización
  * general "CALL TO ACTION BUTTON" se activa con esa palabra y enviaría
  * también el botón en dólares.
+ *
+ * La automatización "Pregunta: ¿aceptas el descuento?" de cada tarjeta se
+ * dispara con la línea de precios de `offerMessage` ("~35.000~ 17.499"),
+ * no con "si te lo doy con un 50% de descuento", que se repite entre
+ * países. Si cambias un precio aquí, cambia también esa palabra clave.
  */
 export interface DiscountNote {
   id: string;
@@ -68,6 +73,110 @@ export const DISCOUNT_NOTES: DiscountNote[] = [
     trigger:
       "Adquiere el libro de actividades bíblicas con un 33% de descuento haciendo clic aquí abajo 👇",
     link: "https://pagos.adarga.sbs/pay/actividades-biblicas-rd-33",
+  },
+  {
+    id: "mx-50",
+    country: "México",
+    iso: "MX",
+    percent: 50,
+    regularPrice: "189.99",
+    offerPrice: "94.99",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 50% de descuento, a solo 94.99 MXN, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-mx-50",
+  },
+  {
+    id: "mx-40",
+    country: "México",
+    iso: "MX",
+    percent: 40,
+    regularPrice: "189.99",
+    offerPrice: "113.99",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 40% de descuento, a solo 113.99 MXN, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-mx-40",
+  },
+  {
+    id: "pe-50",
+    country: "Perú",
+    iso: "PE",
+    percent: 50,
+    regularPrice: "34.99",
+    offerPrice: "17.49",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 50% de descuento, a solo 17.49 PEN, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-pe-50",
+  },
+  {
+    id: "pe-40",
+    country: "Perú",
+    iso: "PE",
+    percent: 40,
+    regularPrice: "34.99",
+    offerPrice: "20.99",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 40% de descuento, a solo 20.99 PEN, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-pe-40",
+  },
+  {
+    id: "ar-50",
+    country: "Argentina",
+    iso: "AR",
+    percent: 50,
+    regularPrice: "15.800",
+    offerPrice: "7.900",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 50% de descuento, a solo 7.900 ARS, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-ar-50",
+  },
+  {
+    id: "ar-40",
+    country: "Argentina",
+    iso: "AR",
+    percent: 40,
+    regularPrice: "15.800",
+    offerPrice: "9.480",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 40% de descuento, a solo 9.480 ARS, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-ar-40",
+  },
+  {
+    id: "cl-50",
+    country: "Chile",
+    iso: "CL",
+    percent: 50,
+    regularPrice: "10.299",
+    offerPrice: "5.149",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 50% de descuento, a solo 5.149 CLP, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-cl-50",
+  },
+  {
+    id: "cl-40",
+    country: "Chile",
+    iso: "CL",
+    percent: 40,
+    regularPrice: "10.299",
+    offerPrice: "6.179",
+    offer: "Libro de Actividades Bíblicas Adarga + App + Regalo",
+    // Lleva precio y moneda para no chocar con el disparador de otros países.
+    trigger:
+      "Adquiere el libro de actividades bíblicas con un 40% de descuento, a solo 6.179 CLP, haciendo clic aquí abajo 👇",
+    link: "https://pagos.adarga.sbs/pay/actividades-biblicas-cl-40",
   },
 ];
 
