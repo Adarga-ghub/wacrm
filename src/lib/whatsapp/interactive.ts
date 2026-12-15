@@ -36,6 +36,11 @@ export interface InteractiveButtonsPayload {
   body: string
   /** Optional plain-text header (≤ 60 chars). */
   header?: string
+  /**
+   * Optional public image URL shown as the message header (JPG/PNG).
+   * Takes precedence over the text `header` (Meta allows one header).
+   */
+  header_image_url?: string
   /** Optional grey footer line (≤ 60 chars). */
   footer?: string
   /** 1–3 buttons. */

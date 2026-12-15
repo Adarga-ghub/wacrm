@@ -148,6 +148,19 @@ export function InteractiveBuilder({
           </div>
 
           {value.kind === "buttons" ? (
+            <Field label="Header image URL (optional, replaces the text header)">
+              <Input
+                value={value.header_image_url ?? ""}
+                onChange={(e) =>
+                  setField({ header_image_url: e.target.value.trim() || undefined } as Partial<InteractiveMessagePayload>)
+                }
+                placeholder="https://…/imagen.jpg"
+                className="bg-muted text-foreground"
+              />
+            </Field>
+          ) : null}
+
+          {value.kind === "buttons" ? (
             <ButtonsEditor value={value} onChange={onChange} advanced={advanced} />
           ) : (
             <ListEditor value={value} onChange={onChange} advanced={advanced} />

@@ -461,6 +461,7 @@ export async function engineSendInteractive(
       ...common,
       bodyText: payload.body,
       headerText: payload.header,
+      headerImageUrl: payload.header_image_url || undefined,
       footerText: payload.footer,
       buttons: payload.buttons,
     })
