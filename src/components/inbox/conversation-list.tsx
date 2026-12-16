@@ -845,7 +845,7 @@ function ConversationItem({
         </div>
       </div>
     </button>
-    {/* Botón Destacar: estrella al pasar el mouse; fija y naranja si está destacado. */}
+    {/* Botón Destacar: estrella siempre visible; naranja y rellena si está destacado. */}
     <button
       type="button"
       onClick={(e) => {
@@ -856,12 +856,17 @@ function ConversationItem({
       aria-label={isStarred ? "Quitar destacado" : "Destacar contacto"}
       aria-pressed={isStarred}
       className={cn(
-        "absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-opacity hover:bg-orange-500/15",
-        isStarred ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        "absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full transition-colors hover:bg-orange-500/20"
       )}
     >
       <Star
-        className={cn("h-4 w-4", isStarred ? "fill-orange-500 text-orange-500" : "text-muted-foreground hover:text-orange-500")}
+        className={cn(
+          "h-5 w-5 transition-colors",
+          isStarred
+            ? "fill-orange-500 text-orange-500"
+            : "text-foreground/45 group-hover:text-orange-400 hover:fill-orange-500/30"
+        )}
+        strokeWidth={2.25}
       />
     </button>
     </div>
