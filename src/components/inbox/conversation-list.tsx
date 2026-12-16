@@ -10,7 +10,9 @@ import {
 import { cn } from "@/lib/utils";
 import { countryNameFromIso, getPhoneCountry } from "@/lib/whatsapp/phone-country";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, Calendar, Globe } from "lucide-react";
+import { Search, ChevronDown, X, Calendar, Globe, Star } from "lucide-react";
+import { toast } from "sonner";
+import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { formatDistanceToNow, isSameDay, isToday, isYesterday, startOfDay, subDays } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -52,6 +54,17 @@ const STATUS_COLORS: Record<ConversationStatus, string> = {
 
 
 type InboxFilter = ConversationStatus | "all" | "unread";
+
+/**
+ * Destacados: a contact is "starred" when it carries this tag. Using a tag
+ * (instead of a new column) keeps it shared across devices/agents and lets
+ * the existing tag filter show only the starred contacts.
+ */
+const STARRED_TAG_NAME = "DESTACADO";
+/** Five-point star used as the avatar shape of a starred contact. */
+const STAR_CLIP =
+  "polygon(50% 0%, 61.5% 34.5%, 98% 35%, 68.5% 57%, 79.5% 92%, 50% 71%, 20.5% 92%, 31.5% 57%, 2% 35%, 38.5% 34.5%)";
+const LETTER_OUTLINE = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 2px #000";
 
 /** When a contact "entered" the inbox — filtered against `conversation.created_at`. */
 type DateRangeFilter = "all" | "today" | "yesterday" | "dayBeforeYesterday" | "threeDaysAgo" | "last3days" | "last7days";
@@ -232,6 +245,42 @@ export function ConversationList({
     for (const t of tags) m.set(t.id, t);
     return m;
   }, [tags]);
+
+  const starredTag = useMemo(
+    () => tags.find((tg) => tg.name.trim().toUpperCase() === STARRED_TAG_NAME) ?? null,
+    [tags]
+  );
+  // Optimistic star state per contact (until the list is refetched).
+  const [starOverrides, setStarOverrides] = useState<Record<string, boolean>>({});
+  const isStarred = useCallback(
+    (c: Conversation) => {
+      const id = c.contact?.id;
+      if (!id || !starredTag) return false;
+      if (id in starOverrides) return starOverrides[id];
+      return (c.contact?.tags ?? []).some((tg) => tg.id === starredTag.id);
+    },
+    [starredTag, starOverrides]
+  );
+  const toggleStar = useCallback(
+    async (c: Conversation) => {
+      const contactId = c.contact?.id;
+      if (!contactId) return;
+      if (!starredTag) {
+        toast.error(`Crea primero la etiqueta "${STARRED_TAG_NAME}" en Ajustes → Etiquetas.`);
+        return;
+      }
+      const next = !isStarred(c);
+      setStarOverrides((prev) => ({ ...prev, [contactId]: next }));
+      try {
+        if (next) await addContactTag(contactId, starredTag.id);
+        else await deleteContactTag(contactId, starredTag.id);
+      } catch (err) {
+        setStarOverrides((prev) => ({ ...prev, [contactId]: !next }));
+        toast.error(`No se pudo actualizar el destacado: ${err instanceof Error ? err.message : "error"}`);
+      }
+    },
+    [starredTag, isStarred]
+  );
 
   const filtered = useMemo(() => {
     let result = conversations;
@@ -653,6 +702,8 @@ export function ConversationList({
                 key={conv.id}
                 conversation={conv}
                 isActive={conv.id === activeConversationId}
+                isStarred={isStarred(conv)}
+                onToggleStar={toggleStar}
                 onSelect={handleSelect}
                 t={t}
               />
@@ -667,6 +718,8 @@ export function ConversationList({
 interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
+  isStarred: boolean;
+  onToggleStar: (conversation: Conversation) => void;
   onSelect: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
 }
@@ -689,6 +742,8 @@ function CountryFlag({ iso }: { iso: string }) {
 function ConversationItem({
   conversation,
   isActive,
+  isStarred,
+  onToggleStar,
   onSelect,
   t,
 }: ConversationItemProps) {
@@ -707,16 +762,39 @@ function ConversationItem({
     : "";
 
   return (
+    <div className="group relative">
     <button
       onClick={handleClick}
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
+        "flex w-full items-start gap-3 py-3 pl-3 pr-9 text-left transition-colors hover:bg-muted/50",
+        // Destacado: borde y fondo naranja para encontrarlo de un vistazo.
+        isStarred && !isActive && "border-l-4 border-orange-500 bg-orange-500/15 hover:bg-orange-500/20",
         // Contacto abierto: borde y fondo morado (color del CRM) para ubicarlo de un vistazo.
         isActive && "border-l-4 border-primary bg-primary/15 hover:bg-primary/20"
       )}
     >
       {/* Avatar: en el contacto abierto, círculo morado (color del CRM) con la letra
           blanca y contorno negro (para que no se pierda sobre el morado). */}
+      {isStarred ? (
+        // Destacado: el círculo se convierte en una estrella naranja, con la
+        // letra blanca y contorno negro.
+        <div
+          className="flex h-11 w-11 shrink-0 -ml-0.5 -mt-0.5 items-center justify-center"
+          style={{ filter: "drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px rgba(0,0,0,0.35))" }}
+          title="Destacado"
+        >
+          <div
+            className="flex h-11 w-11 items-center justify-center bg-orange-500 pt-1 text-sm font-extrabold text-white"
+            style={{ clipPath: STAR_CLIP, textShadow: LETTER_OUTLINE }}
+          >
+            {contact?.avatar_url ? (
+              <img src={contact.avatar_url} alt={displayName} className="h-11 w-11 object-cover" />
+            ) : (
+              initials
+            )}
+          </div>
+        </div>
+      ) : (
       <div
         className={cn(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium",
@@ -724,11 +802,7 @@ function ConversationItem({
             ? "bg-primary text-base font-extrabold text-white ring-2 ring-primary/70 ring-offset-2 ring-offset-background"
             : "bg-muted text-foreground"
         )}
-        style={
-          isActive
-            ? { textShadow: "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 2px #000" }
-            : undefined
-        }
+        style={isActive ? { textShadow: LETTER_OUTLINE } : undefined}
       >
         {contact?.avatar_url ? (
           <img
@@ -740,11 +814,12 @@ function ConversationItem({
           initials
         )}
       </div>
+      )}
 
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className={cn("truncate text-sm text-foreground", isActive ? "font-bold" : "font-medium")}>
+          <span className={cn("truncate text-sm text-foreground", isActive || isStarred ? "font-bold" : "font-medium")}>
             {displayName}
           </span>
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
@@ -770,5 +845,25 @@ function ConversationItem({
         </div>
       </div>
     </button>
+    {/* Botón Destacar: estrella al pasar el mouse; fija y naranja si está destacado. */}
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggleStar(conversation);
+      }}
+      title={isStarred ? "Quitar destacado" : "Destacar contacto"}
+      aria-label={isStarred ? "Quitar destacado" : "Destacar contacto"}
+      aria-pressed={isStarred}
+      className={cn(
+        "absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-opacity hover:bg-orange-500/15",
+        isStarred ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+      )}
+    >
+      <Star
+        className={cn("h-4 w-4", isStarred ? "fill-orange-500 text-orange-500" : "text-muted-foreground hover:text-orange-500")}
+      />
+    </button>
+    </div>
   );
 }
