@@ -43,6 +43,14 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
     label: 'Payment Received',
     pillClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
   },
+  checkout_link_sent: {
+    label: 'Checkout Link Sent',
+    pillClass: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
+  },
+  checkout_viewed: {
+    label: 'Checkout Page Viewed',
+    pillClass: 'border-lime-500/30 bg-lime-500/10 text-lime-300',
+  },
 }
 
 export function triggerMeta(t: AutomationTriggerType | string): TriggerMeta {

@@ -561,7 +561,15 @@ export type AutomationTriggerType =
   /** A PayPal payment against a payment_forms checkout was confirmed
    *  by the webhook. Only fired when the triggering transaction has
    *  `send_automation = true` — see src/app/api/payments/paypal/webhook. */
-  | 'payment_received';
+  | 'payment_received'
+  /** A checkout link (`/pay/<slug>`) was sent to the contact — an
+   *  automation "Call to Action URL" button pointing at it, or any
+   *  outbound message whose text contains it. */
+  | 'checkout_link_sent'
+  /** The contact opened a checkout page (`/pay/<slug>`) and it could be
+   *  attributed to them (`?cid=` on the link, or their phone). Fires
+   *  on every visit. */
+  | 'checkout_viewed';
 
 export type AutomationStepType =
   | 'send_message'

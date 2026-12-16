@@ -174,6 +174,11 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
  * Must never throw — every caller sends a message as its primary job;
  * a broken keyword automation must not fail the send.
  */
+/** True when the text/URL points at one of our checkout pages (`/pay/<slug>`). */
+export function containsCheckoutLink(text: string | null | undefined): boolean {
+  return !!text && /https?:\/\/\S+\/pay\/[a-z0-9][a-z0-9-]*/i.test(text)
+}
+
 export async function dispatchOutboundMessage(input: {
   accountId: string
   contactId: string | null | undefined
@@ -202,6 +207,14 @@ export async function dispatchOutboundMessage(input: {
         vars: { _outbound_chain_depth: depth + 1 },
       },
     })
+    if (containsCheckoutLink(input.text)) {
+      await runAutomationsForTrigger({
+        accountId: input.accountId,
+        triggerType: 'checkout_link_sent',
+        contactId: input.contactId,
+        context: { conversation_id: input.conversationId, vars: { _outbound_chain_depth: depth + 1 } },
+      })
+    }
   } catch (err) {
     console.error('[automations] dispatchOutboundMessage failed:', err)
   }
@@ -585,6 +598,15 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
         text: bodyText,
         chainDepth: getOutboundChainDepth(args.context),
       })
+      // The button opens a checkout page → "Checkout Link Sent" automations.
+      if (containsCheckoutLink(url)) {
+        await runAutomationsForTrigger({
+          accountId: args.automation.account_id,
+          triggerType: 'checkout_link_sent',
+          contactId: args.contactId,
+          context: { conversation_id: conversationId, vars: { _outbound_chain_depth: getOutboundChainDepth(args.context) + 1 } },
+        })
+      }
       return `link button sent via Meta (${whatsapp_message_id})`
     }
 

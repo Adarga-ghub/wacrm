@@ -957,6 +957,14 @@
           "label": "시간 기반",
           "hint": "반복 일정에 따라"
         },
+        "checkout_link_sent": {
+          "label": "결제 링크 전송됨",
+          "hint": "결제 페이지(/pay/) 링크가 연락처에게 전송되었을 때"
+        },
+        "checkout_viewed": {
+          "label": "결제 페이지 방문",
+          "hint": "연락처가 결제 페이지를 열었을 때"
+        },
         "payment_received": {
           "label": "결제 수신",
           "hint": "결제 폼에서 PayPal 결제가 확인되었을 때"

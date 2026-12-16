@@ -957,6 +957,14 @@
           "label": "Time-Based",
           "hint": "On a recurring schedule"
         },
+        "checkout_link_sent": {
+          "label": "Checkout Link Sent",
+          "hint": "When a checkout link (/pay/…) is sent to the contact (Ir a Comprar button or a message with the link)"
+        },
+        "checkout_viewed": {
+          "label": "Checkout Page Viewed",
+          "hint": "When the contact opens a checkout page (every visit)"
+        },
         "payment_received": {
           "label": "Payment Received",
           "hint": "A PayPal payment on one of your payment forms was confirmed"

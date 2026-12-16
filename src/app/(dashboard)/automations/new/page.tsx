@@ -32,6 +32,8 @@ const VALID_TRIGGERS: AutomationTriggerType[] = [
   "time_based",
   "interactive_reply",
   "payment_received",
+  "checkout_link_sent",
+  "checkout_viewed",
 ]
 
 function NewAutomationPageInner() {

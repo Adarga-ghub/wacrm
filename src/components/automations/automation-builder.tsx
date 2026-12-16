@@ -176,6 +176,8 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "tag_added" },
   { value: "time_based" },
   { value: "payment_received" },
+  { value: "checkout_link_sent" },
+  { value: "checkout_viewed" },
 ]
 
 function cid(): string {

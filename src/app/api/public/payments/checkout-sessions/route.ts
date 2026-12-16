@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { findExistingContact } from '@/lib/contacts/dedupe'
 import { isUuid, sanitizeTelefono } from '@/lib/payments/checkout-tracking'
+import { runAutomationsForTrigger } from '@/lib/automations/engine'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null
@@ -102,6 +103,17 @@ export async function POST(request: Request) {
   if (error || !session) {
     console.error('[public/payments/checkout-sessions POST] insert failed:', error)
     return NextResponse.json({ error: 'Could not record the visit' }, { status: 500 })
+  }
+
+  // "Checkout Page Viewed" automations (e.g. tag PAGO INICIADO). Never
+  // blocks or breaks the page: runAutomationsForTrigger never throws.
+  if (contactId) {
+    void runAutomationsForTrigger({
+      accountId: form.account_id,
+      triggerType: 'checkout_viewed',
+      contactId,
+      context: { vars: { slug: form.slug } },
+    })
   }
 
   return NextResponse.json({ session_id: session.id })
