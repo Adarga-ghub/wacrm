@@ -207,6 +207,7 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       }
       break
     case 'close_conversation':
+    case 'pause_ai':
       // No config required.
       break
     case 'send_conversion_event':

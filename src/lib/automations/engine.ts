@@ -957,6 +957,18 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       return 'conversation closed'
     }
 
+    case 'pause_ai': {
+      // Turn the AI auto-reply OFF on this contact's chat (same flag as the
+      // AI toggle in the inbox, so an agent can turn it back on by hand).
+      if (!args.contactId) throw new Error('pause_ai needs a contact')
+      await db
+        .from('conversations')
+        .update({ ai_autoreply_disabled: true })
+        .eq('account_id', args.automation.account_id)
+        .eq('contact_id', args.contactId)
+      return 'AI auto-reply paused on this chat'
+    }
+
     default:
       return `unknown step: ${step.step_type}`
   }

@@ -29,6 +29,7 @@ import {
   GitBranch,
   Webhook,
   CircleSlash,
+  BotOff,
   Megaphone,
   Zap,
   Loader2,
@@ -141,6 +142,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   condition: { label: "condition", icon: GitBranch, border: "border-l-amber-500" },
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
+  pause_ai: { label: "pause_ai", icon: BotOff, border: "border-l-primary" },
   send_conversion_event: { label: "send_conversion_event", icon: Megaphone, border: "border-l-primary" },
 }
 
@@ -163,6 +165,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "condition",
   "send_webhook",
   "close_conversation",
+  "pause_ai",
   "send_conversion_event",
 ]
 
@@ -236,6 +239,7 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
     case "send_webhook":
       return { url: "", headers: {}, body_template: "" }
     case "close_conversation":
+    case "pause_ai":
       return {}
     case "send_conversion_event":
       return { event_name: "Purchase", value: undefined, currency: "" }
@@ -2124,6 +2128,12 @@ function StepEditor({
       return (
         <p className="text-xs text-muted-foreground">
           {t("config.closeConversationHint", { defaultValue: "Sets the conversation status to \"closed\". No configuration needed." })}
+        </p>
+      )
+    case "pause_ai":
+      return (
+        <p className="text-xs text-muted-foreground">
+          {t("config.pauseAiHint", { defaultValue: "Turns the AI agent OFF on this chat. Turn it back on by hand from the chat." })}
         </p>
       )
     case "send_conversion_event":

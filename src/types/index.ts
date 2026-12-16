@@ -592,6 +592,7 @@ export type AutomationStepType =
   | 'condition'
   | 'send_webhook'
   | 'close_conversation'
+  | 'pause_ai'
   | 'send_conversion_event';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';

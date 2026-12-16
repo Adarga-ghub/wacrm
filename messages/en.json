@@ -922,6 +922,7 @@
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
         "close_conversation": "Close Conversation",
+        "pause_ai": "Pause AI agent",
         "send_conversion_event": "Send Conversion Event (Meta Ads)"
       },
       "triggers": {
@@ -1081,6 +1082,7 @@
         "directionOutbound": "Outbound (sent by the CRM)",
         "directionHint": "Outbound matches any message the CRM sends the customer — typed by an agent, sent by an Automation or Flow step, or an AI agent auto-reply.",
         "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed.",
+        "pauseAiHint": "Turns the AI agent OFF on this chat. Turn it back on by hand from the chat.",
         "eventNameLabel": "Meta event",
         "eventNames": {
           "Purchase": "Purchase",
