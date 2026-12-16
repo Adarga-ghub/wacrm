@@ -800,7 +800,8 @@ function ConversationItem({
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium",
           isActive
             ? "bg-primary text-base font-extrabold text-white ring-2 ring-primary/70 ring-offset-2 ring-offset-background"
-            : "bg-muted text-foreground"
+            : // Al pasar el mouse por el contacto, solo el contorno del círculo se pone naranja.
+              "bg-muted text-foreground ring-orange-500 transition-shadow group-hover:ring-2"
         )}
         style={isActive ? { textShadow: LETTER_OUTLINE } : undefined}
       >
@@ -864,7 +865,7 @@ function ConversationItem({
           "h-5 w-5 transition-colors",
           isStarred
             ? "fill-orange-500 text-orange-500"
-            : "text-foreground/45 group-hover:text-orange-400 hover:fill-orange-500/30"
+            : "text-foreground/45 hover:text-orange-400"
         )}
         strokeWidth={2.25}
       />
