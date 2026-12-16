@@ -9,7 +9,13 @@ import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { resolveAutoReplyAgent, recordConversationAgent } from './routing'
 import { engineSendText } from '@/lib/flows/meta-send'
-import { dispatchOutboundMessage } from '@/lib/automations/engine'
+import { dispatchOutboundMessage, runAutomationsForTrigger } from '@/lib/automations/engine'
+import {
+  resolveTypedButtonAnswer,
+  replySendsCheckout,
+  videosAlreadySent,
+  VIDEOS_FIRST_RULE,
+} from './sales-guards'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { sendTypingIndicatorForConversation } from '@/lib/whatsapp/typing-indicator'
 
@@ -176,6 +182,20 @@ export async function dispatchInboundToAiReply(
       if (!newest) return
     }
 
+    // Customer typed "ok" / "sí" / "no" instead of tapping the button we
+    // just sent → treat it as the tap (runs that button's automation, keeps
+    // the sales sequence) instead of letting the LLM improvise a step.
+    const typedButtonId = await resolveTypedButtonAnswer(db, conversationId)
+    if (typedButtonId) {
+      await runAutomationsForTrigger({
+        accountId,
+        triggerType: 'interactive_reply',
+        contactId,
+        context: { interactive_reply_id: typedButtonId, conversation_id: conversationId },
+      })
+      return
+    }
+
     // Voice notes are transcribed and recent images attached here, so
     // the bot can answer audio and photos (see `./media`).
     const messages = await buildConversationContext(db, conversationId, {
@@ -219,11 +239,33 @@ export async function dispatchInboundToAiReply(
     // `sendTypingIndicatorForConversation` never throws.
     void sendTypingIndicatorForConversation({ db, accountId, conversationId })
 
-    const { text, handoff, usage } = await generateReply({
+    let { text, handoff, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
     })
+
+    // Never the purchase step before the videos: if this reply would send
+    // the checkout link and no video has gone out yet, regenerate once with
+    // a hard rule; if it still jumps to checkout, hand off to a human.
+    if (
+      text &&
+      !handoff &&
+      (await replySendsCheckout(db, accountId, text)) &&
+      !(await videosAlreadySent(db, conversationId))
+    ) {
+      void logAiUsage(db, { accountId, conversationId, mode: 'auto_reply', provider: config.provider, model: config.model, usage })
+      const retry = await generateReply({
+        config,
+        systemPrompt: systemPrompt + '\n\n' + VIDEOS_FIRST_RULE,
+        messages,
+      })
+      ;({ text, handoff, usage } = retry)
+      if (text && !handoff && (await replySendsCheckout(db, accountId, text))) {
+        console.warn('[ai auto-reply] reply still jumps to checkout before the videos — handing off', { conversationId })
+        handoff = true
+      }
+    }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`

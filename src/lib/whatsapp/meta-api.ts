@@ -12,6 +12,27 @@
 const META_API_VERSION = 'v21.0'
 const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`
 
+/**
+ * fetch() for message sends, retried on TRANSIENT network failures only
+ * ("fetch failed", connection reset/timeout — fetch throws before any HTTP
+ * response). A momentary drop used to kill an automation step for good
+ * (e.g. the "¿deseas ver el video?" buttons never reached the customer).
+ * HTTP error responses are returned as-is (never retried), so Meta-side
+ * rejections behave exactly as before. Up to 3 attempts: 0 s, 1.5 s, 4 s.
+ */
+export async function metaSendFetch(url: string, init: RequestInit): Promise<Response> {
+  const delays = [1500, 4000]
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, init)
+    } catch (err) {
+      if (attempt >= delays.length) throw err
+      console.warn('[meta-api] network error sending to Meta, retrying:', err instanceof Error ? err.message : err)
+      await new Promise((r) => setTimeout(r, delays[attempt]))
+    }
+  }
+}
+
 export interface MetaSendResult {
   messageId: string
 }
@@ -244,7 +265,7 @@ export async function sendTextMessage(
   if (contextMessageId) {
     body.context = { message_id: contextMessageId }
   }
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -310,7 +331,7 @@ export async function sendMediaMessage(
   }
   if (contextMessageId) body.context = { message_id: contextMessageId }
 
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -428,7 +449,7 @@ export async function sendTemplateMessage(
     body.context = { message_id: contextMessageId }
   }
 
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -682,7 +703,7 @@ export async function sendReactionMessage(
 ): Promise<MetaSendResult> {
   const { phoneNumberId, accessToken, to, targetMessageId, emoji } = args
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -821,7 +842,7 @@ export async function sendInteractiveButtons(
   if (contextMessageId) body.context = { message_id: contextMessageId }
 
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -953,7 +974,7 @@ export async function sendInteractiveList(
   if (contextMessageId) body.context = { message_id: contextMessageId }
 
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1041,7 +1062,7 @@ export async function sendInteractiveCtaUrl(
   if (contextMessageId) body.context = { message_id: contextMessageId }
 
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1297,7 +1318,7 @@ export async function sendTypingIndicator(
 ): Promise<void> {
   const { phoneNumberId, accessToken, messageId } = args
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
-  const response = await fetch(url, {
+  const response = await metaSendFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

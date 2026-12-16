@@ -35,6 +35,15 @@ vi.mock('./generate', () => ({ generateReply: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({ engineSendText: h.engineSendText }))
 vi.mock('@/lib/automations/engine', () => ({
   dispatchOutboundMessage: h.dispatchOutboundMessage,
+  runAutomationsForTrigger: vi.fn(),
+}))
+// Sales-sequence guards are covered in sales-guards.test.ts; here they
+// never intervene (no typed button answer, reply is not a checkout).
+vi.mock('./sales-guards', () => ({
+  resolveTypedButtonAnswer: async () => null,
+  replySendsCheckout: async () => false,
+  videosAlreadySent: async () => true,
+  VIDEOS_FIRST_RULE: '',
 }))
 vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
