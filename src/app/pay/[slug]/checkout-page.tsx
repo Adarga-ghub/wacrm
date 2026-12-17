@@ -1185,7 +1185,11 @@ function PublicPaymentFormPageInner({ initialForm }: CheckoutPageProps) {
         )}
 
         {form.whop_enabled && (
-          <div className="space-y-3">
+          // Sin order bumps, `pt-[34px]` + los 16px de separación propios de
+          // CardContent = 50px entre la cajita del último dato (WhatsApp) y el
+          // botón "Seleccionar método de pago". Con bumps, el espacio ya lo da
+          // la sección de bumps de arriba.
+          <div className={orderBumps.length === 0 ? "space-y-3 pt-[34px]" : "space-y-3"}>
             {whopCheckout ? (
               <WhopEmbeddedCheckout
                 checkoutConfigurationId={whopCheckout.id}
